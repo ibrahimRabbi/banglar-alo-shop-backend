@@ -22,8 +22,13 @@ export const createOrderServices = async (req: Request) => {
             throw new Error('You have a pending order — please wait while it is being approved before placing a new one.');
         }
 
+
+        let totalItems = 0;
+        const itemCounting = req.body?.items.map((v:any) => totalItems+v.quantity)
+        
         const orderData: Partial<Torder> = {
             ...req.body,
+            totalItems ,
             orderId: generateId(),
             userId: req.user._id
         }
@@ -31,15 +36,6 @@ export const createOrderServices = async (req: Request) => {
         const order = await Order.create([orderData], { session });
         if (!order) {
             throw new Error('failed to create order');
-        }
-
-        const deletingCartData = await cartModel.deleteMany(
-            { userId: req?.user?._id },
-            { session }
-        );
-
-        if (!deletingCartData) {
-            throw new Error('failed to delete cart');
         }
 
         await session.commitTransaction();
@@ -110,8 +106,6 @@ export const getUserOrdersServices = async (req: Request) => {
 };
 
 // Update order status (Admin only)
-
-
 export const updateOrderStatusServices = async (
     orderId: string,
     status: "pending" | "confirmed" | "in-transit" | "delivered" | "on-hold" | "cancelled",
@@ -249,7 +243,6 @@ export const updateOrderFieldsServices = async (
     return await Order.findById(orderId);
 };
 
-;
 
 // Delete order (Admin only)
 export const deleteOrderServices = async (orderId: string) => {

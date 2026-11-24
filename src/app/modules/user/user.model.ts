@@ -18,6 +18,14 @@ const userSchema = new Schema<Tuser>({
         unique: [true, 'this user already exist'],
         validate: [validator.isEmail, 'Invalid email format'],
     },
+    password: {
+        type: String,
+        minlength: [8, 'Password must be at least 8 characters'],
+        match: [
+            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/,
+            'Password must include uppercase, lowercase, number, and special character'
+        ],
+    },
     number: {
         type: Number,
         default: 0,
@@ -53,6 +61,7 @@ const userSchema = new Schema<Tuser>({
     isActive: { type: Boolean, default: true, },
     isDeleted: { type: Boolean, default: false, },
     isEmailVerified: { type: Boolean, default: false, },
+    remember:{type:Boolean, default:true}
 }, { timestamps: true, strict: 'throw' })
 
 

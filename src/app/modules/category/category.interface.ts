@@ -1,6 +1,6 @@
-// types/category.types.ts
 
-export type Demography = "mens" | "womens" | "kids";
+
+export type Demography = "mens" | "womens" | "kids" | "general";
 
 export interface ICategory {
   [categoryName: string]: {

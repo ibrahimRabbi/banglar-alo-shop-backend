@@ -1,5 +1,8 @@
 import { Schema, model } from "mongoose"
 import { Torder, TItem, Tnote } from "./order.interface"
+import { districts } from "../../utils/Data"
+import { TShippingAddress } from "../shipping-address/shipping.interface"
+import { shippingAddressSchema } from "../shipping-address/shipping.model"
 
 
 
@@ -38,6 +41,7 @@ const noteSchema = new Schema<Tnote>({
     }
 })
 
+ 
 const orderSchema = new Schema<Torder>({
     userId: {
         type: Schema.Types.ObjectId,
@@ -58,8 +62,7 @@ const orderSchema = new Schema<Torder>({
         required: true
     },
     deliverDetails: {
-        type: Schema.Types.ObjectId,
-        ref: "shippingAddresses",
+        type: shippingAddressSchema,
         required: true
     },
     shippingCharge: {
@@ -74,7 +77,7 @@ const orderSchema = new Schema<Torder>({
         type: Number,
         default : 0,
     },
-    totalAmount: {
+    grossTotal: {
         type: Number,
         required: true
     },

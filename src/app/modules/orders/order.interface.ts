@@ -1,5 +1,6 @@
 import { Types } from "mongoose"
 import { Tcart } from "../cart/cart.interface"
+import { TShippingAddress } from "../shipping-address/shipping.interface"
 
 export type TorderDetails = {
     name: string,
@@ -27,11 +28,11 @@ export type Torder = {
     orderId : string;
     items: TItem[];
     totalItems:number;
-    deliverDetails: Types.ObjectId;
+    deliverDetails: TShippingAddress;
     shippingCharge: number;
     subtotal: number;
     discount: number;
-    totalAmount: number;
+    grossTotal: number;
     paymentStatus: 'paid' | 'unpaid';
     orderStatus: 'pending' | 'confirmed' | 'in-transit' | 'delivered' | 'on-hold' | 'cancelled';
     notes : Tnote[];

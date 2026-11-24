@@ -2,13 +2,8 @@ import mongoose, { Schema } from 'mongoose';
 import { TShippingAddress } from './shipping.interface';
 import { districts } from '../../utils/Data';
 
-const shippingAddressSchema = new Schema<TShippingAddress>(
+export const shippingAddressSchema = new Schema<TShippingAddress>(
   {
-    userId: {
-      type: Schema.Types.ObjectId,
-      required: [true, 'User ID is required'],
-      ref: 'users',
-    },
     fullName: {
       type: String,
       required: [true, 'Full name is required'],

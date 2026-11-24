@@ -1,47 +1,61 @@
 import { Request } from "express";
  
 import userModel from "../user/user.model";
-import { TsignIn } from "./auth.interface";
+ 
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import { generateOtpCode } from "../../helper/otpGenarator";
 import nodeMailer from "nodemailer";
 import { templeteString } from "../../helper/emailTemplete";
 import { Tuser } from "../user/user.interface";
-import { populate } from "dotenv";
 import { envData } from "../../config";
 
 
 
-// export const signInService = async (payload: TsignIn) => {
 
-//     const checkExistancy = await userModel.findOne({ email: payload.email, isDeleted:{$ne:true} });
- 
-//     if (!checkExistancy) {
-//         throw new Error('user is not exist')
-//     }
- 
-//     if (checkExistancy.password !== payload.password) {
-//         throw new Error('invalid password')
-//     }
+export const adminSignInService = async (payload:Partial<Tuser>) => {
 
-//     if (checkExistancy.isDeleted) {
-//         throw new Error('unthorized user')
-//     }
+    const checkExistancy = await userModel.findOne({
+        email: payload.email,
+        role : payload.role,
+        isDeleted: { $ne: true },
+    });
 
-//     const credentials = {
-//         name: checkExistancy.userName,
-//         email: checkExistancy.email,
-//         role: checkExistancy.role,
-//     }
+    if (!checkExistancy) {
+        throw new Error('user is not exist')
+    }
 
-//     if (payload.remember) {
-//         const accessToken = jwt.sign(credentials, envData.secretKey as string, { expiresIn: '12d' })
-//         return accessToken
-//     } else {
-//         const accessToken = jwt.sign(credentials, envData.secretKey as string, { expiresIn: '1d' })
-//         return accessToken
-//     }
-// }
+    if (checkExistancy.password !== payload.password) {
+        throw new Error('invalid password')
+    }
+
+    if (checkExistancy.isDeleted) {
+        throw new Error('unthorized user')
+    }
+
+    const credentials = {
+        name: checkExistancy.userName,
+        email: checkExistancy.email,
+        role: checkExistancy.role,
+    }
+
+    if (payload.remember) {
+        const accessToken = jwt.sign(credentials, envData.secretKey as string, { expiresIn: '12d' })
+        return accessToken
+    } else {
+        const accessToken = jwt.sign(credentials, envData.secretKey as string, { expiresIn: '1d' })
+        return accessToken
+    }
+}
+
+export const updateUserServices = async (req: Request, data: Partial<Tuser>) => {
+
+    const updating = await userModel.findByIdAndUpdate(req?.user?._id, data, { new: true, runValidators: true, context: 'query' })
+    if (!updating) {
+        throw new Error('faild to update user')
+    }
+
+    return updating
+}
 
 export const forgetPasswordService = async (req: Request) => {
 
@@ -132,7 +146,6 @@ export const verifyOtpServices = async (req: Request) => {
 
 }
 
-
 export const resetPasswordServices = async (req: Request) => {
 
     try {
@@ -177,12 +190,3 @@ export const resetPasswordServices = async (req: Request) => {
 }
 
 
-export const updateUserServices = async (req:Request, data:Partial<Tuser>) => {
-
-    const updating = await userModel.findByIdAndUpdate(req?.user?._id, data, { new: true, runValidators: true, context: 'query' })
-    if (!updating) {
-        throw new Error('faild to update user')
-    }
-
-    return updating
-}

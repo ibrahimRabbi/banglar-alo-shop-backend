@@ -1,7 +1,7 @@
 import { RequestHandler } from "express";
 import { catchAsync } from "../../helper/catchAsync";
 import status from "http-status";
-import { updateUserServices} from "./auth.service";
+import { adminSignInService, forgetPasswordService, resetPasswordServices, updateUserServices, verifyOtpServices } from "./auth.service";
 import userModel from "../user/user.model";
 import { Tuser } from "../user/user.interface";
 import { uploadImage } from "../../helper/imageUploader";
@@ -74,62 +74,22 @@ export const checkEmailController: RequestHandler = catchAsync(async (req, res) 
     })
 })
 
-// export const signInController: RequestHandler = catchAsync(async (req, res, next) => {
+export const adminSignInController: RequestHandler = catchAsync(async (req, res) => {
+    if (req.body?.role !== 'admin') {
+        throw new Error('unathorized user to sign in admin dashboard')
+    }
+    if (!req.body?.password) {
+        throw new Error('password is requird to login')
+    }
+    const signin = await adminSignInService(req.body);
 
-//     const signin = await signInService(req.body);
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: "sign in successfully",
-//         token: signin
-//     });
-
-// })
-
-// export const forgetPasswordController: RequestHandler = catchAsync(async (req, res, next) => {
-
-//     const verificationToken = await forgetPasswordService(req);
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: "we have sent email verification code to your email",
-//         token: verificationToken
-//     });
-
-// })
-
-// export const verifyOtpController: RequestHandler = catchAsync(async (req, res, next) => {
-
-//     const token = await verifyOtpServices(req);
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: "otp verified successfully",
-//         token: token
-//     });
-
-// })
-
-// export const resetPasswordController: RequestHandler = catchAsync(async (req, res, next) => {
-
-//     const resetPassword = await resetPasswordServices(req)
-
-//     if (!resetPassword) {
-//         throw new Error('faild to update password')
-//     }
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: "password has been reset",
-//         data: resetPassword
-//     });
-
-// })
-
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: "sign in successfully",
+        token: signin
+    });
+})
 
 export const updateProfileController: RequestHandler = catchAsync(async (req, res, next) => {
 
@@ -152,30 +112,6 @@ export const updateProfileController: RequestHandler = catchAsync(async (req, re
 
 })
 
-// export const changePasswordController: RequestHandler = catchAsync(async (req, res, next) => {
-
-//     const findUser = await userModel.findById(req?.user?._id).select('password')
-//     if (!findUser) {
-//         throw new Error('something went erong')
-//     }
-
-//     if (findUser?.password !== req?.body?.currentPassword) {
-//         throw new Error('invalid current password')
-//     }
-
-//     const updatePassword = await userModel.findByIdAndUpdate(findUser?._id, { password: req?.body?.newPassword }, { new: true, runValidators: true, context: 'query' })
-//     if (!updatePassword) {
-//         throw new Error('faild to update password')
-//     }
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: 'password has been changed',
-//         data: updatePassword
-//     })
-
-// })
 
 export const getMyProfileController: RequestHandler = catchAsync(async (req, res, next) => {
 
@@ -187,6 +123,79 @@ export const getMyProfileController: RequestHandler = catchAsync(async (req, res
     })
 
 })
+
+export const forgetPasswordController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    const verificationToken = await forgetPasswordService(req);
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: "we have sent email verification code to your email",
+        token: verificationToken
+    });
+
+})
+
+export const verifyOtpController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    const token = await verifyOtpServices(req);
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: "otp verified successfully",
+        token: token
+    });
+
+})
+
+export const resetPasswordController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    const resetPassword = await resetPasswordServices(req)
+
+    if (!resetPassword) {
+        throw new Error('faild to update password')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: "password has been reset",
+        data: resetPassword
+    });
+
+})
+
+export const changePasswordController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    const findUser = await userModel.findById(req?.user?._id).select('password')
+    if (!findUser) {
+        throw new Error('something went erong')
+    }
+
+    if (findUser?.password !== req?.body?.currentPassword) {
+        throw new Error('invalid current password')
+    }
+
+    const updatePassword = await userModel.findByIdAndUpdate(findUser?._id, { password: req?.body?.newPassword }, { new: true, runValidators: true, context: 'query' })
+    if (!updatePassword) {
+        throw new Error('faild to update password')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'password has been changed',
+        data: updatePassword
+    })
+
+})
+
+
+
+
+
 
 export const singleImageUploadController: RequestHandler = catchAsync(async (req, res, next) => {
 
@@ -223,11 +232,11 @@ export const overViewController: RequestHandler = catchAsync(async (req, res, ne
         revenueResult
     ] = await Promise.all([
         userModel.countDocuments({ isDeleted: { $ne: true } }),
-        Order.countDocuments(),                                     
+        Order.countDocuments(),
         productModel.countDocuments(),
-        Order.countDocuments({ orderStatus: 'delivered' }),       
-        Order.countDocuments({ orderStatus: 'cancelled' }),         
-        Order.countDocuments({ orderStatus: 'pending' }),           
+        Order.countDocuments({ orderStatus: 'delivered' }),
+        Order.countDocuments({ orderStatus: 'cancelled' }),
+        Order.countDocuments({ orderStatus: 'pending' }),
         Order.aggregate([
             { $match: { orderStatus: 'delivered' } },
             {
@@ -249,11 +258,11 @@ export const overViewController: RequestHandler = catchAsync(async (req, res, ne
             totalUser,
             totalOrder,
             totalProduct,
-            totalDeliveredOrder,     
-            totalCanceledOrder,    
-            totalPendingOrder,       
+            totalDeliveredOrder,
+            totalCanceledOrder,
+            totalPendingOrder,
             totalRevenue,
-            totalReview: 545        
+            totalReview: 545
         }
     });
 });
