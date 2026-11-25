@@ -1,20 +1,14 @@
- 
+
 export type Demography = "mens" | "womens" | "kids" | "general";
 
- 
-export interface ICategoryItem {
-  label: string;
-  image: string;
-  [subcategoryName: string]: string | string[];
-}
-
 export interface ICategory {
-  [categoryName: string]: ICategoryItem;
+  [subcategoryName: string]: string[];
 }
 
 export interface TcategoryData {
   demography: Demography;
+  category: string;
   label: string;
   image: string;
-  categories: ICategory;
+  data: ICategory;
 }

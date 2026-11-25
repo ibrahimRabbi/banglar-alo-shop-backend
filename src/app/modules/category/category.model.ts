@@ -1,29 +1,27 @@
- 
+
 import mongoose, { Document, Schema } from "mongoose";
 import { Demography, ICategory } from "./category.interface";
 
 export interface ICategoryDocument extends Document {
   demography: Demography;
+  category: string;
   label: string;
   image: string;
-  categories: ICategory;
+  data: ICategory;
 }
 
-const RESERVED_KEYS = ["label", "image"];
+const validateCategoryData = (data: Record<string, any>): boolean => {
+  const entries = Object.entries(data ?? {});
 
- 
-const validateCategories = (categories: Record<string, any>): boolean => {
-  const items = Object.values(categories ?? {});
-  if (items.length === 0) return false;
+  if (entries.length === 0) return false;
 
-  return items.every(
-    (cat: any) =>
-      typeof cat?.label === "string" && cat.label.trim() !== "" &&
-      typeof cat?.image === "string" && cat.image.trim() !== "" &&
-      Object.entries(cat).every(
-        ([key, val]) =>
-          RESERVED_KEYS.includes(key) ||
-          (Array.isArray(val) && val.every((t) => typeof t === "string"))
+  return entries.every(
+    ([key, value]) =>
+      key.trim() !== "" &&
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every(
+        (item) => typeof item === "string" && item.trim() !== ""
       )
   );
 };
@@ -35,19 +33,40 @@ const CategorySchema = new Schema<ICategoryDocument>(
       required: true,
       enum: ["mens", "womens", "kids", "general"],
     },
-    label: { type: String, required: true, trim: true },
-    image: { type: String, required: true, trim: true },
-    categories: {
+
+    category: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    image: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    data: {
       type: Schema.Types.Mixed,
       required: true,
       validate: {
-        validator: validateCategories,
+        validator: validateCategoryData,
         message:
-          "Each category needs a label and image, and every other key must be an array of strings.",
+          "Each subcategory must have a non-empty array of strings.",
       },
     },
   },
   { timestamps: true }
 );
 
-export default mongoose.model<ICategoryDocument>("categories", CategorySchema);
+export default mongoose.model<ICategoryDocument>(
+  "categories",
+  CategorySchema
+);

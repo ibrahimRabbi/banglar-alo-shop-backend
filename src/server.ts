@@ -11,11 +11,7 @@ export const app = express()
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
     const allowedOrigins = [
-      'https://gravionebd.com',
-      'https://www.gravionebd.com',
-      'https://dashboard.gravionebd.com',
-      'https://gravione.vercel.app',
-      'http://localhost:3000',
+      'http://localhost:4001',
     ]
 
     if (!origin || allowedOrigins.includes(origin)) {
