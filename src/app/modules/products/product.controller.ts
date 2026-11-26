@@ -120,27 +120,80 @@ export const getAllProductController: RequestHandler = catchAsync(async (req, re
 });
 
 
+
 export const searchProductController: RequestHandler = catchAsync(async (req, res, next) => {
 
-    const pageNumber: number = parseInt(req.query.page as string) || 1;
-    const limitValue: number = parseInt(req.query.limit as string) || 10;
-    const skipValue = (pageNumber - 1) * limitValue;
+        const pageNumber = Math.max(1,parseInt(req.query.page as string) || 1);
 
-    const search = req.query.search as string;
+        const limitValue = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 10));
 
-    const data = await productModel.find({
-        $or: [
-            { title: { $regex: search, $options: 'i' } },
-            { subCategory: { $regex: search, $options: 'i' } },
-            { category: { $regex: search, $options: 'i' } },
-            { description: { $regex: search, $options: 'i' } },
-            { materials: { $in: [search] } },
-        ]
-    })
-        .sort({ createdAt: -1 })
-        .skip(skipValue)
-        .limit(limitValue);
+        const search = (req.query.search as string || '').trim();
 
+        if (!search) {
+            return res.status(status.BAD_REQUEST).json({
+                success: false,
+                status: status.BAD_REQUEST,
+                message: 'Search keyword is required',
+                data: [],
+                meta: {
+                    totalDocument: 0,
+                    pageNumber,
+                    limitValue,
+                    totalPages: 0,
+                },
+            });
+        }
+
+        const skipValue = (pageNumber - 1) * limitValue;
+
+        // Escape special regex characters
+        const escapedSearch = search.replace(
+            /[.*+?^${}()|[\]\\]/g,
+            '\\$&'
+        );
+
+        const filter = {
+            $or: [
+                { title: { $regex: escapedSearch, $options: 'i' } },
+                { subCategory: { $regex: escapedSearch, $options: 'i' } },
+                { category: { $regex: escapedSearch, $options: 'i' } },
+                { description: { $regex: escapedSearch, $options: 'i' } },
+                { materials: { $regex: escapedSearch, $options: 'i' } },
+            ],
+        };
+
+        const [data, totalDocument] = await Promise.all([
+            productModel
+                .find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skipValue)
+                .limit(limitValue)
+                .select(
+                    '_id coverImage title reviewsCount rating badge previous_price price category'
+                ),
+
+            productModel.countDocuments(filter),
+        ]);
+
+        res.status(status.OK).json({
+            success: true,
+            status: status.OK,
+            message: 'Products retrieved successfully',
+            data,
+            meta: {
+                totalDocument,
+                pageNumber,
+                limitValue,
+                totalPages: Math.ceil(totalDocument / limitValue),
+            },
+        });
+    }
+);
+
+
+export const getFeaturesProductController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    const data = await productModel.find({ listing: 'features' }).select('coverImage title reviewsCount rating badge previous_price price category').limit(12)
     if (!data) {
         throw new Error('faild to retrived product')
     }
@@ -149,19 +202,14 @@ export const searchProductController: RequestHandler = catchAsync(async (req, re
         success: true,
         status: status.OK,
         message: "product retrivred successfully",
-        data: data,
-        meta: {
-            totalDocument: 50,
-            pageNumber,
-            limitValue
-        }
+        data,
     });
 
 })
 
-export const getFeaturesProductController: RequestHandler = catchAsync(async (req, res, next) => {
+export const getMegaOfferProductController: RequestHandler = catchAsync(async (req, res, next) => {
 
-    const data = await productModel.find({ listing: 'features' }).limit(3)
+    const data = await productModel.find({ badge: 'mega offer' }).select('coverImage title reviewsCount rating badge previous_price price category').limit(12)
     if (!data) {
         throw new Error('faild to retrived product')
     }

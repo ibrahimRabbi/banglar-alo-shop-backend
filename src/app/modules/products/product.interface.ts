@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 
 
 export type Tsize = {
@@ -12,6 +13,7 @@ export type Tvariant = {
 };
 
 export type Tproduct = {
+  shop_id: Types.ObjectId;
   title: string;
   price: number;
   previous_price : number;
@@ -27,7 +29,10 @@ export type Tproduct = {
   variants: Tvariant[];
   coverImage: string;
   sizeGuide: string;
-  listing : string[];
+  listing: string[];
+  rating: number;
+  reviewsCount: number;
+  badge: string;
 };
 
 

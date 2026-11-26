@@ -9,7 +9,7 @@ const sizeSchema = new Schema<Tsize>({
     required: [true, 'Size is required'],
     trim: true,
     minlength: [1, 'Size must be at least 1 character'],
-    maxlength: [10, 'Size cannot exceed 10 characters'],
+    maxlength: [100, 'Size cannot exceed 100 characters'],
   },
   stock: {
     type: Number,
@@ -75,6 +75,7 @@ const variantSchema = new Schema<Tvariant>({
 // Product Schema
 const productSchema = new Schema<Tproduct>(
   {
+    shop_id : {type:Schema.Types.ObjectId, ref: 'shops', requierd:true},
     title: {
       type: String,
       required: [true, 'Product title is required'],
@@ -149,10 +150,6 @@ const productSchema = new Schema<Tproduct>(
       required: [true, 'Category is required'],
       trim: true,
       lowercase: true,
-      enum: {
-        values: ['clothing', 'accessories', 'shoes', 'bags', 'jewelry', 'other'],
-        message: '{VALUE} is not a valid category',
-      },
     },
     subCategory: {
       type: String,
@@ -168,7 +165,7 @@ const productSchema = new Schema<Tproduct>(
       trim: true,
       lowercase: true,
       enum: {
-        values: ['mens', 'womens', 'unisex', 'kids', 'others'],
+        values: ['mens', 'womens', 'unisex', 'kids', "general", 'others'],
         message: '{VALUE} is not a valid demography',
       }
     },
@@ -206,7 +203,6 @@ const productSchema = new Schema<Tproduct>(
     },
     sizeGuide: {
       type: String,
-      required: true,
       validate: {
         validator: function (sizeGuide: string) {
           try {
@@ -220,7 +216,10 @@ const productSchema = new Schema<Tproduct>(
       },
     },
     
-    listing: {type: [String],  default: [],},
+    listing: { type: [String], default: [], },
+    rating: {type:Number, default:0},
+    reviewsCount: { type: Number, default: 0 },
+    badge : {type:String, default:''}
   },
   { timestamps: true, }
 );
