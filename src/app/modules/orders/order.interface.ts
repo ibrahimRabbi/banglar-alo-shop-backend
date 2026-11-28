@@ -33,6 +33,7 @@ export type Torder = {
     subtotal: number;
     discount: number;
     grossTotal: number;
+    paymentType : 'COD' | 'mobail-banking' | 'card'
     paymentStatus: 'paid' | 'unpaid';
     orderStatus: 'pending' | 'confirmed' | 'in-transit' | 'delivered' | 'on-hold' | 'cancelled';
     notes : Tnote[];

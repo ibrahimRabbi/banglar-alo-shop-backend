@@ -81,6 +81,14 @@ const orderSchema = new Schema<Torder>({
         type: Number,
         required: true
     },
+    paymentType: {
+        type: String,
+        enum: {
+            values: ['COD', 'mobail-banking', 'card'],
+            message : 'VALUE is not valid payment type'
+        },
+        requierd : true
+    },
     paymentStatus: {
         type: String,
         enum: ["paid", "unpaid"],
