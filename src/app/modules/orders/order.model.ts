@@ -12,6 +12,11 @@ const itemSchema = new Schema<TItem>({
         ref: "products",
         required: true
     },
+    seller_id: {
+        type: Schema.Types.ObjectId,
+        ref: "sellers",
+        required: true
+    },
     quantity: {
         type: Number,
         required: true
@@ -41,7 +46,7 @@ const noteSchema = new Schema<Tnote>({
     }
 })
 
- 
+
 const orderSchema = new Schema<Torder>({
     userId: {
         type: Schema.Types.ObjectId,
@@ -75,7 +80,7 @@ const orderSchema = new Schema<Torder>({
     },
     discount: {
         type: Number,
-        default : 0,
+        default: 0,
     },
     grossTotal: {
         type: Number,
@@ -85,9 +90,9 @@ const orderSchema = new Schema<Torder>({
         type: String,
         enum: {
             values: ['COD', 'mobail-banking', 'card'],
-            message : 'VALUE is not valid payment type'
+            message: 'VALUE is not valid payment type'
         },
-        requierd : true
+        requierd: true
     },
     paymentStatus: {
         type: String,

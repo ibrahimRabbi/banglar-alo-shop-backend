@@ -32,6 +32,10 @@ const variantSchema = new Schema<Tvariant>({
     minlength: [2, 'Color must be at least 2 characters'],
     maxlength: [50, 'Color cannot exceed 50 characters'],
   },
+  colorHex: {
+    type:String,
+    default : ''
+  },
   sizes: {
     type: [sizeSchema],
     required: [true, 'Sizes are required'],
@@ -70,12 +74,9 @@ const variantSchema = new Schema<Tvariant>({
 });
 
 
-
-
-// Product Schema
 const productSchema = new Schema<Tproduct>(
   {
-    shop_id : {type:Schema.Types.ObjectId, ref: 'shops', requierd:true},
+    seller_id: { type: Schema.Types.ObjectId, ref: 'sellers', requierd:true},
     title: {
       type: String,
       required: [true, 'Product title is required'],
@@ -216,13 +217,39 @@ const productSchema = new Schema<Tproduct>(
       },
     },
     
-    listing: { type: [String], default: [], },
+   listing: {
+  type: [{
+    type: String,
+    enum: [
+      'features',
+      'mega-offer',
+      'standard',
+      'new-arrival',
+      'best-seller',
+      'limited-edition',
+      'exclusive',
+      'clearance',
+      'seasonal',
+      'trending',
+      'staff-pick',
+      'customer-favorite',
+      'back-in-stock',
+      'pre-order',
+    ],
+  }],
+     default: [],
+  index: true,
+},
     rating: {type:Number, default:0},
     reviewsCount: { type: Number, default: 0 },
-    badge : {type:String, default:''}
+    badge: { type: String, default: '' },
+    isApproved: { type: Boolean, default: false, index: true },
+    isDeleted: { type: Boolean, default: false, index: true },
   },
   { timestamps: true, }
 );
+
+ 
 
 // Indexes for better query performance
 productSchema.index({ title: 'text', description: 'text' });

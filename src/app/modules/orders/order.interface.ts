@@ -11,6 +11,7 @@ export type TorderDetails = {
 
 export type TItem = {
     productId: Types.ObjectId,
+    seller_id: Types.ObjectId,
     quantity: number,
     size: string,
     color: string

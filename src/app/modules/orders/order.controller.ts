@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 import status from "http-status";
 import { catchAsync } from "../../helper/catchAsync";
 import {
@@ -9,7 +9,7 @@ import {
     updateOrderStatusServices,
     updatePaymentStatusServices,
     updateOrderFieldsServices,
-    deleteOrderServices
+    deleteOrderServices,
 } from "./order.services";
 import { Torder, Tnote } from "./order.interface";
 import { Order } from "./order.model";
@@ -17,7 +17,6 @@ import { Order } from "./order.model";
 
 
 export const createOrderController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-
 
     const order = await createOrderServices(req);
 
@@ -33,6 +32,141 @@ export const createOrderController = catchAsync(async (req: Request, res: Respon
     });
 });
 
+
+ 
+
+export const getSellerOrderController:RequestHandler = catchAsync(async (req,res,next) => {
+    if (req.user?.role !== 'seller') {
+        throw new Error('Unauthorized access');
+    }
+
+    const sellerId = req.user._id;
+
+    const pageNumber: number = parseInt(req.query?.page as string) || 1;
+    const limitValue: number = parseInt(req.query?.limit as string) || 10;
+    const skipValue = (pageNumber - 1) * limitValue;
+    const search = req.query.search as string | undefined;
+
+    let query: any = {};
+
+    if (search) {
+        const searchRegex = { $regex: search, $options: 'i' };
+        query.$or = [
+            { orderId: searchRegex },
+            { orderStatus: searchRegex },
+            { paymentStatus: searchRegex }
+        ];
+    }
+
+    if (search === 'all') {
+        query = {}
+    }
+
+     
+    const filter = { 'items.seller_id': sellerId };
+
+    const [orders, totalDocuments] = await Promise.all([
+        Order.find({ ...filter, ...query })
+            .sort({ createdAt: -1 })
+            .skip(skipValue)
+            .limit(limitValue)
+            .lean(),
+        Order.countDocuments(filter),
+    ]);
+
+    // Keep ONLY this seller's items in every order (other sellers' items are removed)
+    const sellerOrders = orders.map((order: any) => {
+        const myItems = (order.items ?? []).filter(
+            (item: any) => String(item.seller_id) === String(sellerId)
+        );
+
+        const sellerTotalItems = myItems.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0);
+        const sellerSubtotal = myItems.reduce(
+            (sum: number, item: any) => sum + (item.productId?.price ?? 0) * (item.quantity || 0),
+            0
+        );
+
+        return {
+            ...order,
+            items: myItems,
+            totalItems: sellerTotalItems,  
+            sellerSubtotal,               
+        };
+    });
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'All orders retrieved successfully',
+        data: sellerOrders,
+        meta: {
+            totalDocuments: totalDocuments,
+            currentPage: pageNumber,
+            limitValue: limitValue,
+        },
+    });
+});
+
+export const getSellerSingleOrderController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+    if (req.user?.role !== 'seller') {
+        throw new Error('Unauthorized access');
+    }
+    // ── Seller: find the order by its own _id, but return ONLY this seller's items ──
+    if (req.user?.role === 'seller') {
+        const sellerId = req.user._id;
+
+        // the order must contain at least one item of this seller, otherwise it is "not found"
+        const sellerOrder: any = await Order.findOne({
+            _id: req.params.id,
+            'items.seller_id': sellerId,
+        })
+            .populate('userId', 'userName email')
+            .populate('items.productId', 'title coverImage price subCategory')
+            .lean();
+
+        if (!sellerOrder) {
+            throw new Error('Order not found');
+        }
+
+        // remove every item that belongs to another seller
+        const myItems = (sellerOrder.items ?? []).filter(
+            (item: any) => String(item.seller_id) === String(sellerId)
+        );
+
+        const sellerTotalItems = myItems.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0);
+        const sellerSubtotal = myItems.reduce(
+            (sum: number, item: any) => sum + (item.productId?.price ?? 0) * (item.quantity || 0),
+            0
+        );
+
+        return res.status(status.OK).json({
+            success: true,
+            status: status.OK,
+            message: 'Order retrieved successfully',
+            data: {
+                ...sellerOrder,
+                items: myItems,
+                totalItems: sellerTotalItems,  
+                sellerSubtotal,              
+            },
+        });
+    }
+
+    // ── Everyone else: same behaviour as before ──
+    const order = await getSingleOrderServices(req.params.id);
+
+    if (!order) {
+        throw new Error('Order not found');
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'Order retrieved successfully',
+        data: order,
+    });
+});
 
 // Get all orders (Admin only)
 export const getAllOrderController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
@@ -185,8 +319,12 @@ export const addNoteToOrderController = catchAsync(async (req: Request, res: Res
         throw new Error('Unauthorized access. Admin only.');
     }
 
-    const data: Tnote = { ...req.body, date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString() }
-console.log(req?.params)
+    const data: Tnote = {
+        ...req.body,
+        date: new Date().toLocaleDateString(),
+        time: new Date().toLocaleTimeString()
+    }
+ 
     const updatedOrder = await Order.findByIdAndUpdate(
         req?.params?.id,
         { $push: { notes: data } },

@@ -2,18 +2,23 @@ import { RequestHandler } from "express";
 import { catchAsync } from "../../helper/catchAsync";
 import { productModel } from "./product.model";
 import status from "http-status";
+import { Tproduct } from "./product.interface";
 
 
 
 
 export const createProductController: RequestHandler = catchAsync(async (req, res, next) => {
 
- 
-    if (req?.user?.role !== 'admin') {
+    if (req?.user?.role !== 'seller') {
         throw new Error('Unauthorized user to create product');
     }
-
-    const creating = await productModel.create(req.body)
+    const data: Partial<Tproduct> = {
+        seller_id: req?.user?._id,
+        ...req.body,
+        isApproved: false,
+        isDeleted: false,
+    }
+    const creating = await productModel.create(data)
     if (!creating) {
         throw new Error('faild to create product')
     }
@@ -26,6 +31,37 @@ export const createProductController: RequestHandler = catchAsync(async (req, re
     });
 
 })
+
+export const getMyProductController: RequestHandler = catchAsync(async (req, res, next) => {
+     
+    const pageNumber = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limitValue = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const skipValue = (pageNumber - 1) * limitValue;
+
+    const findData =   await productModel.find({ seller_id: req?.user?._id, isDeleted: false })
+        .skip(skipValue)
+        .limit(limitValue)
+        .sort({ createdAt: -1 })
+        .select('title price coverImage reviewsCount rating badge category subCategory isApproved')
+    
+     const totalDocument = await productModel.countDocuments({ seller_id: req?.user?._id, isDeleted: false });
+
+     
+
+     
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: "product retrieved successfully",
+        data: findData,
+        meta: {
+            totalDocument,
+            pageNumber,
+            limitValue
+        }
+    });
+});
 
 export const getAllProductController: RequestHandler = catchAsync(async (req, res, next) => {
     const queryObject: any = { ...req.query };
@@ -119,77 +155,74 @@ export const getAllProductController: RequestHandler = catchAsync(async (req, re
     });
 });
 
-
-
 export const searchProductController: RequestHandler = catchAsync(async (req, res, next) => {
 
-        const pageNumber = Math.max(1,parseInt(req.query.page as string) || 1);
+    const pageNumber = Math.max(1, parseInt(req.query.page as string) || 1);
 
-        const limitValue = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 10));
+    const limitValue = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 10));
 
-        const search = (req.query.search as string || '').trim();
+    const search = (req.query.search as string || '').trim();
 
-        if (!search) {
-            return res.status(status.BAD_REQUEST).json({
-                success: false,
-                status: status.BAD_REQUEST,
-                message: 'Search keyword is required',
-                data: [],
-                meta: {
-                    totalDocument: 0,
-                    pageNumber,
-                    limitValue,
-                    totalPages: 0,
-                },
-            });
-        }
-
-        const skipValue = (pageNumber - 1) * limitValue;
-
-        // Escape special regex characters
-        const escapedSearch = search.replace(
-            /[.*+?^${}()|[\]\\]/g,
-            '\\$&'
-        );
-
-        const filter = {
-            $or: [
-                { title: { $regex: escapedSearch, $options: 'i' } },
-                { subCategory: { $regex: escapedSearch, $options: 'i' } },
-                { category: { $regex: escapedSearch, $options: 'i' } },
-                { description: { $regex: escapedSearch, $options: 'i' } },
-                { materials: { $regex: escapedSearch, $options: 'i' } },
-            ],
-        };
-
-        const [data, totalDocument] = await Promise.all([
-            productModel
-                .find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skipValue)
-                .limit(limitValue)
-                .select(
-                    '_id coverImage title reviewsCount rating badge previous_price price category'
-                ),
-
-            productModel.countDocuments(filter),
-        ]);
-
-        res.status(status.OK).json({
-            success: true,
-            status: status.OK,
-            message: 'Products retrieved successfully',
-            data,
+    if (!search) {
+        return res.status(status.BAD_REQUEST).json({
+            success: false,
+            status: status.BAD_REQUEST,
+            message: 'Search keyword is required',
+            data: [],
             meta: {
-                totalDocument,
+                totalDocument: 0,
                 pageNumber,
                 limitValue,
-                totalPages: Math.ceil(totalDocument / limitValue),
+                totalPages: 0,
             },
         });
     }
-);
 
+    const skipValue = (pageNumber - 1) * limitValue;
+
+    // Escape special regex characters
+    const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&'
+    );
+
+    const filter = {
+        $or: [
+            { title: { $regex: escapedSearch, $options: 'i' } },
+            { subCategory: { $regex: escapedSearch, $options: 'i' } },
+            { category: { $regex: escapedSearch, $options: 'i' } },
+            { description: { $regex: escapedSearch, $options: 'i' } },
+            { materials: { $regex: escapedSearch, $options: 'i' } },
+        ],
+    };
+
+    const [data, totalDocument] = await Promise.all([
+        productModel
+            .find(filter)
+            .sort({ createdAt: -1 })
+            .skip(skipValue)
+            .limit(limitValue)
+            .select(
+                '_id coverImage title reviewsCount rating badge previous_price price category subCategory'
+            ),
+
+        productModel.countDocuments(filter),
+    ]);
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'Products retrieved successfully',
+        data,
+        meta: {
+            totalDocument,
+            pageNumber,
+            limitValue,
+            totalPages: Math.ceil(totalDocument / limitValue),
+        },
+    });
+}
+);
 
 export const getFeaturesProductController: RequestHandler = catchAsync(async (req, res, next) => {
 
@@ -242,7 +275,7 @@ export const getSingleProductController: RequestHandler = catchAsync(async (req,
 
 
 export const updateProductController: RequestHandler = catchAsync(async (req, res, next) => {
-    if (req?.user?.role !== 'admin') {
+    if (req?.user?.role !== 'seller') {
         throw new Error('Unauthorized user to update product');
     }
 
@@ -262,7 +295,7 @@ export const updateProductController: RequestHandler = catchAsync(async (req, re
 })
 
 export const deleteProductController: RequestHandler = catchAsync(async (req, res, next) => {
-    if (req.user.role !== 'admin') {
+    if (req.user.role !== 'admin' || req.user.role !== 'seller') {
         throw new Error('unauthorized access')
     }
 

@@ -7,6 +7,7 @@ import { categoryRoute } from "../modules/category/category.route";
 import { authRoute } from "../modules/auth/auth.router";
 import { orderRoute } from "../modules/orders/order.route";
 import { bannerRouter } from "../modules/banner/banner.route";
+import { sellerRouter } from "../modules/seller/seller.route";
 
 export const router = Router()
 
@@ -18,6 +19,7 @@ router.use('/auth',  authRoute)
 router.use('/category', categoryRoute)
 router.use('/order', orderRoute)
 router.use('/banner', bannerRouter)
+router.use('/seller', sellerRouter)
 
 
 router.get('/', (req, res) => {

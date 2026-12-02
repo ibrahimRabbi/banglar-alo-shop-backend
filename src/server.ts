@@ -12,6 +12,7 @@ const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
     const allowedOrigins = [
       'http://localhost:4001',
+      'http://localhost:3000'
     ]
 
     if (!origin || allowedOrigins.includes(origin)) {

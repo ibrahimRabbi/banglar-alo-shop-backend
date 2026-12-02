@@ -40,62 +40,6 @@ export const createUserForStartBusinessController = catchAsync(async (req: Reque
 })
 
 
-export const savedProductsController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-
-    const savingProduct = await userModel.findByIdAndUpdate(req?.user?._id, {
-        $addToSet: { savedProducts: req?.body?.productId }
-    }, { new: true, runValidators: true, context: 'query' })
-
-    if (!savingProduct) {
-        throw new Error('failed to save product')
-    }
-
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'product saved successfully',
-        data: savingProduct
-    })
-
-})
-
-
-export const removeSavedProductController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-
-    const removingProduct = await userModel.findByIdAndUpdate(req?.user?._id, {
-        $pull: { savedProducts: req?.body?.productId }
-    }, { new: true, runValidators: true, context: 'query' })
-
-    if (!removingProduct) {
-        throw new Error('failed to remove product')
-    }
-
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'product removed successfully',
-        data: removingProduct
-    })
-
-})
-
-export const getSavedProductController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-
-    const getSavedProduct = await userModel.findById(req?.user?._id).populate('savedProducts').select('savedProducts')
-
-    if (!getSavedProduct) {
-        throw new Error('failed to get saved product')
-    }
-
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'saved products retrieved successfully',
-        data: getSavedProduct
-    })
-})
-
-
 export const getSingleUserController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
     if (req?.user?.role !== 'admin') {

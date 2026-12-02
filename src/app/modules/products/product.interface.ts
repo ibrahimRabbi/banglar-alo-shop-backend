@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 
+export type ListingType = 'features' | 'standard' | 'draft' | 'new-arrival' | 'best-seller' | 'limited-edition' | 'exclusive' | 'clearance' | 'seasonal' | 'trending' | 'staff-pick' | 'customer-favorite' | 'back-in-stock' | 'pre-order';
 
 export type Tsize = {
   size: string;
@@ -8,12 +9,13 @@ export type Tsize = {
 
 export type Tvariant = {
   color: string;
+  colorHex: string;
   sizes: Tsize[];
   images: string[];
 };
 
 export type Tproduct = {
-  shop_id: Types.ObjectId;
+  seller_id: Types.ObjectId;
   title: string;
   price: number;
   previous_price : number;
@@ -33,6 +35,8 @@ export type Tproduct = {
   rating: number;
   reviewsCount: number;
   badge: string;
+  isApproved: boolean;
+  isDeleted: boolean;
 };
 
 

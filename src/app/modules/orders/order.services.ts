@@ -24,11 +24,11 @@ export const createOrderServices = async (req: Request) => {
 
 
         let totalItems = 0;
-        const itemCounting = req.body?.items.map((v:any) => totalItems+v.quantity)
-        
+        const itemCounting = req.body?.items.map((v: any) => totalItems + v.quantity)
+
         const orderData: Partial<Torder> = {
             ...req.body,
-            totalItems ,
+            totalItems,
             orderId: generateId(),
             userId: req.user._id
         }
@@ -49,6 +49,8 @@ export const createOrderServices = async (req: Request) => {
         throw error;
     }
 };
+
+ 
 
 // Get all orders (Admin only)
 export const getAllOrderServices = async (page: number = 1, limit: number = 10, search?: string) => {
@@ -73,7 +75,7 @@ export const getAllOrderServices = async (page: number = 1, limit: number = 10, 
         .skip(skipValue)
         .limit(limit)
         .populate('userId', 'userName email')
-        .populate('deliverDetails');
+    // .populate('items.productId');
 
     const totalDocuments = await Order.find(query).countDocuments();
 
@@ -91,7 +93,6 @@ export const getSingleOrderServices = async (orderId: string) => {
         .populate('userId', 'fullName email phone')
         .populate('deliverDetails')
         .populate('items.productId', 'title price coverImage subCategory')
-
 
     return order;
 };
@@ -218,7 +219,7 @@ export const updateOrderFieldsServices = async (
             filteredData[key] = (updateData as any)[key];
         }
     });
- 
+
     // deliverDetails → shippingAddresses collection directly update
     if (filteredData.deliverDetails) {
         const order = await Order.findById(orderId).select('deliverDetails');
