@@ -2,11 +2,12 @@ import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../helper/catchAsync";
 import status from "http-status";
 import { createCategoryServices, deleteCategoryServices, getAllCategoryServices, getSingleCategoryServices, updateCategoryServices } from "./category.services";
-import categoryModel from "./category.model";
+ 
 import { TcategoryData } from "./category.interface";
+import { getRouteId } from "../../utils/getRouteId";
 
 
-
+ 
 
 export const createCategoryController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
@@ -49,48 +50,59 @@ export const getAllCategoryController = catchAsync(async (req: Request, res: Res
 
 export const getSingleCategoryController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
-    const category = await getSingleCategoryServices(req?.params?.id)
-    if (!category) {
-        throw new Error('category not found')
+        const category = await getSingleCategoryServices(
+            getRouteId(req)
+        );
+
+        if (!category) {
+            throw new Error("category not found");
+        }
+
+        res.status(status.OK).json({
+            success: true,
+            status: status.OK,
+            message: "category retrived successfully",
+            data: category,
+        });
     }
-
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'category retrived successfully',
-        data: category
-    })
-
-})
+);
 
 export const updateCategoryController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
-    const category = await updateCategoryServices(req?.params?.id, req?.body)
-    if (!category) {
-        throw new Error('faild to update category')
+        const category = await updateCategoryServices(
+            getRouteId(req),
+            req.body
+        );
+
+        if (!category) {
+            throw new Error("faild to update category");
+        }
+
+        res.status(status.OK).json({
+            success: true,
+            status: status.OK,
+            message: "category updated successfully",
+            data: category,
+        });
     }
+);
 
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'category updated successfully',
-        data: category
-    })
+export const deleteCategoryController = catchAsync(
+    async (req: Request, res: Response, next: NextFunction) => {
 
-})
+        const category = await deleteCategoryServices(
+            getRouteId(req)
+        );
 
-export const deleteCategoryController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+        if (!category) {
+            throw new Error("faild to delete category");
+        }
 
-    const category = await deleteCategoryServices(req?.params?.id)
-    if (!category) {
-        throw new Error('faild to delete category')
+        res.status(status.OK).json({
+            success: true,
+            status: status.OK,
+            message: "category deleted successfully",
+            data: category,
+        });
     }
-
-    res.status(status.OK).json({
-        success: true,
-        status: status.OK,
-        message: 'category deleted successfully',
-        data: category
-    })
-
-})
+);
