@@ -13,6 +13,7 @@ import {
 } from "./order.services";
 import { Torder, Tnote } from "./order.interface";
 import { Order } from "./order.model";
+import { getRouteId } from "../../utils/getRouteId";
 
 
 
@@ -34,7 +35,7 @@ export const createOrderController = catchAsync(async (req: Request, res: Respon
 
 
  
-
+//seller order controller
 export const getSellerOrderController:RequestHandler = catchAsync(async (req,res,next) => {
     if (req.user?.role !== 'seller') {
         throw new Error('Unauthorized access');
@@ -118,7 +119,7 @@ export const getSellerSingleOrderController = catchAsync(async (req: Request, re
 
         // the order must contain at least one item of this seller, otherwise it is "not found"
         const sellerOrder: any = await Order.findOne({
-            _id: req.params.id,
+            _id: getRouteId(req),
             'items.seller_id': sellerId,
         })
             .populate('userId', 'userName email')
@@ -154,7 +155,7 @@ export const getSellerSingleOrderController = catchAsync(async (req: Request, re
     }
 
     // ── Everyone else: same behaviour as before ──
-    const order = await getSingleOrderServices(req.params.id);
+    const order = await getSingleOrderServices(getRouteId(req));
 
     if (!order) {
         throw new Error('Order not found');
@@ -199,7 +200,7 @@ export const getSingleOrderController = catchAsync(async (req: Request, res: Res
         throw new Error('Unauthorized access. Admin only.');
     }
 
-    const order = await getSingleOrderServices(req.params.id);
+    const order = await getSingleOrderServices(getRouteId(req));
 
     if (!order) {
         throw new Error('Order not found');
@@ -242,7 +243,7 @@ export const updateOrderStatusController = catchAsync(async (req: Request, res: 
         throw new Error('Invalid order status');
     }
 
-    const updatedOrder = await updateOrderStatusServices(req.params.id, orderStatus,);
+    const updatedOrder = await updateOrderStatusServices(getRouteId(req), orderStatus,);
 
     if (!updatedOrder) {
         throw new Error('Failed to update order status');
@@ -272,7 +273,7 @@ export const updatePaymentStatusController = catchAsync(async (req: Request, res
         throw new Error('Invalid payment status. Must be "paid" or "unpaid"');
     }
 
-    const updatedOrder = await updatePaymentStatusServices(req.params.id, paymentStatus);
+    const updatedOrder = await updatePaymentStatusServices(getRouteId(req), paymentStatus);
 
     if (!updatedOrder) {
         throw new Error('Failed to update payment status');
@@ -299,7 +300,7 @@ export const updateOrderFieldsController = catchAsync(async (req: Request, res: 
         throw new Error('No data provided for update');
     }
 
-    const updatedOrder = await updateOrderFieldsServices(req.params.id, updateData);
+    const updatedOrder = await updateOrderFieldsServices(getRouteId(req), updateData);
 
     if (!updatedOrder) {
         throw new Error('Failed to update order');
@@ -326,7 +327,7 @@ export const addNoteToOrderController = catchAsync(async (req: Request, res: Res
     }
  
     const updatedOrder = await Order.findByIdAndUpdate(
-        req?.params?.id,
+        getRouteId(req),
         { $push: { notes: data } },
         { new: true, runValidators: true }
     );
@@ -350,7 +351,7 @@ export const deleteOrderController = catchAsync(async (req: Request, res: Respon
         throw new Error('Unauthorized access. Admin only.');
     }
 
-    const deletedOrder = await deleteOrderServices(req.params.id);
+    const deletedOrder = await deleteOrderServices(getRouteId(req));
 
     if (!deletedOrder) {
         throw new Error('Failed to delete order');
