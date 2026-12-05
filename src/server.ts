@@ -34,11 +34,11 @@ app.use('/api/v1', router)
 async function main() {
     await mongoose.connect(envData.databaseUrl as string);
 
-  if (envData.mode !== 'production') {
+   
     app.listen(envData.port, () => {
       console.log(`Server running on port ${envData.port}`)
     })
-  }
+    
 }
 
 
